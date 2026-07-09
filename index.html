@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Календарь встреч компании</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{--bg:#f7f3ef;--card:#fff;--text:#202020;--muted:#6f6a66;--border:#e9e1da;--accent:#242424;--ok-bg:#e9f7ec;--ok-text:#176b2c;--err-bg:#fdeaea;--err-text:#9b1c1c;--soft:#faf7f4}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text)}
+    .page{max-width:1180px;margin:0 auto;padding:28px}
+    .top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:24px}
+    h1{margin:0 0 8px;font-size:30px;line-height:1.15}
+    .subtitle{color:var(--muted);line-height:1.5;max-width:760px}
+    .badge{background:var(--card);border:1px solid var(--border);border-radius:999px;padding:8px 12px;color:var(--muted);white-space:nowrap;font-size:13px}
+    .grid{display:grid;grid-template-columns:390px minmax(0,1fr);gap:24px;align-items:start}
+    .card{background:var(--card);border-radius:18px;padding:20px;box-shadow:0 10px 28px rgba(0,0,0,.06);border:1px solid rgba(255,255,255,.7)}
+    h2{margin:0 0 12px;font-size:21px}
+    label{display:block;font-weight:700;margin:14px 0 6px}
+    input,select{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:11px;font-size:14px;background:#fff;color:var(--text)}
+    button{width:100%;margin-top:18px;padding:12px 14px;border:none;border-radius:13px;background:var(--accent);color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+    button.secondary{margin-top:0;background:#fff;color:var(--text);border:1px solid var(--border)}
+    button:disabled{opacity:.6;cursor:wait}
+    .employees{display:grid;gap:8px;margin-top:8px;max-height:310px;overflow:auto;padding-right:3px}
+    .employee{display:flex;gap:8px;align-items:flex-start;padding:9px;border:1px solid var(--border);border-radius:12px;background:var(--soft);margin:0;font-weight:400}
+    .employee input{width:auto;margin-top:2px}
+    .employee small{color:var(--muted)}
+    .filters{display:grid;grid-template-columns:160px 180px 140px;gap:12px;align-items:end;margin-bottom:18px}
+    .filters button{margin-top:0}
+    .message{margin-top:14px;padding:12px;border-radius:11px;display:none;line-height:1.45;font-size:14px}
+    .message.ok{display:block;background:var(--ok-bg);color:var(--ok-text)}
+    .message.error{display:block;background:var(--err-bg);color:var(--err-text)}
+    .hint{margin-top:10px;color:var(--muted);font-size:13px;line-height:1.45}
+    table{width:100%;border-collapse:collapse;overflow:hidden;border-radius:12px}
+    th,td{padding:12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;font-size:14px}
+    th{background:var(--soft);font-size:13px;color:var(--muted)}
+    tr:last-child td{border-bottom:none}
+    .empty{padding:24px;color:var(--muted);background:var(--soft);border:1px solid var(--border);border-radius:13px;line-height:1.5}
+    .config-warning{margin-bottom:18px;padding:14px;border-radius:13px;background:#fff3cd;color:#755800;border:1px solid #ffe1a3;line-height:1.45;display:none}
+    @media(max-width:900px){.top{display:block}.badge{display:inline-block;margin-top:12px}.grid{grid-template-columns:1fr}.filters{grid-template-columns:1fr}.page{padding:18px}}
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="top">
+      <div>
+        <h1>Календарь встреч компании</h1>
+        <div class="subtitle">Демо-инструмент для удалённой команды: создание встреч, общий просмотр расписания и проверка конфликтов по участникам.</div>
+      </div>
+      <div class="badge">MVP · GitHub Pages + Supabase</div>
+    </div>
+
+    <div id="configWarning" class="config-warning">Нужно вставить SUPABASE_URL и SUPABASE_PUBLISHABLE_KEY в начало файла index.html.</div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Добавить встречу</h2>
+        <label for="title">Тема встречи</label>
+        <input id="title" type="text" placeholder="Например: Обсуждение новой коллекции">
+        <label for="date">Дата</label>
+        <input id="date" type="date">
+        <label for="startTime">Начало</label>
+        <select id="startTime"></select>
+        <label for="endTime">Окончание</label>
+        <select id="endTime"></select>
+        <label>Участники</label>
+        <div id="employees" class="employees"></div>
+        <button id="addButton" onclick="addMeeting()">Добавить встречу</button>
+        <div class="hint">Рабочее время: 09:00–18:00. Шаг времени: 30 минут. Слот нельзя занять, если хотя бы один участник уже занят в это время.</div>
+        <div id="formMessage" class="message"></div>
+      </div>
+
+      <div class="card">
+        <h2>Расписание</h2>
+        <div class="filters">
+          <div><label for="viewMode">Период</label><select id="viewMode"><option value="day">День</option><option value="week">Неделя</option></select></div>
+          <div><label for="filterDate">Дата</label><input id="filterDate" type="date"></div>
+          <button class="secondary" onclick="loadMeetings()">Показать</button>
+        </div>
+        <div id="meetings"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Вставь сюда Project URL и publishable/anon key из Supabase.
+    // ВАЖНО: service_role / secret key сюда вставлять нельзя.
+    const SUPABASE_URL = 'PASTE_SUPABASE_URL_HERE';
+    const SUPABASE_PUBLISHABLE_KEY = 'PASTE_SUPABASE_PUBLISHABLE_KEY_HERE';
+
+    const WORK_START_MIN = 9 * 60;
+    const WORK_END_MIN = 18 * 60;
+    const STEP_MIN = 30;
+
+    let db = null;
+    let employees = [];
+
+    document.addEventListener('DOMContentLoaded', async function () {
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById('date').value = today;
+      document.getElementById('filterDate').value = today;
+      fillTimeOptions();
+
+      if (!isConfigured()) {
+        document.getElementById('configWarning').style.display = 'block';
+        document.getElementById('employees').innerHTML = '<div class="empty">Supabase ещё не настроен. Вставь URL и ключ в index.html.</div>';
+        return;
+      }
+
+      db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+      await loadEmployees();
+      await loadMeetings();
+    });
+
+    function isConfigured() {
+      return SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY && !SUPABASE_URL.includes('PASTE_') && !SUPABASE_PUBLISHABLE_KEY.includes('PASTE_');
+    }
+
+    function fillTimeOptions() {
+      const startSelect = document.getElementById('startTime');
+      const endSelect = document.getElementById('endTime');
+      startSelect.innerHTML = '';
+      endSelect.innerHTML = '';
+
+      for (let minutes = WORK_START_MIN; minutes <= WORK_END_MIN; minutes += STEP_MIN) {
+        const time = minutesToTime(minutes);
+        if (minutes < WORK_END_MIN) {
+          const optionStart = document.createElement('option');
+          optionStart.value = time;
+          optionStart.textContent = time;
+          startSelect.appendChild(optionStart);
+        }
+        if (minutes > WORK_START_MIN) {
+          const optionEnd = document.createElement('option');
+          optionEnd.value = time;
+          optionEnd.textContent = time;
+          endSelect.appendChild(optionEnd);
+        }
+      }
+
+      startSelect.value = '10:00';
+      endSelect.value = '11:00';
+    }
+
+    async function loadEmployees() {
+      const { data, error } = await db.from('employees').select('id, name, role').order('name', { ascending: true });
+
+      if (error) {
+        document.getElementById('employees').innerHTML = '<div class="empty">Ошибка загрузки сотрудников: ' + escapeHtml(error.message) + '</div>';
+        return;
+      }
+
+      employees = data || [];
+      renderEmployees();
+    }
+
+    function renderEmployees() {
+      const container = document.getElementById('employees');
+      container.innerHTML = '';
+
+      if (!employees.length) {
+        container.innerHTML = '<div class="empty">Сотрудники не найдены. Проверь SQL-инициализацию в Supabase.</div>';
+        return;
+      }
+
+      employees.forEach(function (employee) {
+        const label = document.createElement('label');
+        label.className = 'employee';
+        label.innerHTML = '<input type="checkbox" value="' + escapeHtml(employee.id) + '"><span><strong>' + escapeHtml(employee.name) + '</strong><br><small>' + escapeHtml(employee.role) + '</small></span>';
+        container.appendChild(label);
+      });
+    }
+
+    async function addMeeting() {
+      const button = document.getElementById('addButton');
+      button.disabled = true;
+
+      const employeeIds = Array.from(document.querySelectorAll('#employees input:checked')).map(input => input.value);
+
+      const payload = {
+        p_date: document.getElementById('date').value,
+        p_start_time: document.getElementById('startTime').value,
+        p_end_time: document.getElementById('endTime').value,
+        p_title: document.getElementById('title').value.trim(),
+        p_employee_ids: employeeIds
+      };
+
+      try {
+        const { data, error } = await db.rpc('create_meeting_checked', payload);
+
+        if (error) {
+          showMessage('formMessage', 'error', 'Ошибка Supabase: ' + error.message);
+          button.disabled = false;
+          return;
+        }
+
+        const result = data || {};
+
+        if (result.ok) {
+          showMessage('formMessage', 'ok', result.message || 'Встреча добавлена.');
+          document.getElementById('title').value = '';
+          document.querySelectorAll('#employees input:checked').forEach(input => input.checked = false);
+          await loadMeetings();
+        } else {
+          showMessage('formMessage', 'error', result.message || 'Встречу создать нельзя.');
+        }
+      } catch (error) {
+        showMessage('formMessage', 'error', 'Ошибка: ' + error.message);
+      }
+
+      button.disabled = false;
+    }
+
+    async function loadMeetings() {
+      if (!db) return;
+
+      const mode = document.getElementById('viewMode').value;
+      const selectedDate = document.getElementById('filterDate').value;
+
+      let fromDate = selectedDate;
+      let toDate = selectedDate;
+
+      if (mode === 'week') {
+        const range = getWeekRange(selectedDate);
+        fromDate = range.from;
+        toDate = range.to;
+      }
+
+      const { data, error } = await db
+        .from('meetings')
+        .select('id, date, start_time, end_time, title, created_at, meeting_participants(employees(id, name, role))')
+        .gte('date', fromDate)
+        .lte('date', toDate)
+        .order('date', { ascending: true })
+        .order('start_time', { ascending: true });
+
+      if (error) {
+        document.getElementById('meetings').innerHTML = '<div class="empty">Ошибка загрузки расписания: ' + escapeHtml(error.message) + '</div>';
+        return;
+      }
+
+      renderMeetings(data || []);
+    }
+
+    function renderMeetings(meetings) {
+      const container = document.getElementById('meetings');
+
+      if (!meetings.length) {
+        container.innerHTML = '<div class="empty">На выбранный период встреч нет.</div>';
+        return;
+      }
+
+      let html = '<table><thead><tr><th>Дата</th><th>Время</th><th>Тема</th><th>Участники</th></tr></thead><tbody>';
+
+      meetings.forEach(function (meeting) {
+        const participants = (meeting.meeting_participants || [])
+          .map(item => item.employees ? item.employees.name : '')
+          .filter(Boolean)
+          .join(', ');
+
+        html += '<tr><td>' + escapeHtml(meeting.date) + '</td><td>' + escapeHtml(shortTime(meeting.start_time)) + '–' + escapeHtml(shortTime(meeting.end_time)) + '</td><td>' + escapeHtml(meeting.title) + '</td><td>' + escapeHtml(participants) + '</td></tr>';
+      });
+
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    }
+
+    function getWeekRange(dateString) {
+      const date = parseLocalDate(dateString);
+      const day = date.getDay();
+      const diffToMonday = day === 0 ? -6 : 1 - day;
+      const monday = new Date(date);
+      monday.setDate(date.getDate() + diffToMonday);
+      const sunday = new Date(monday);
+      sunday.setDate(monday.getDate() + 6);
+      return { from: toDateInputValue(monday), to: toDateInputValue(sunday) };
+    }
+
+    function parseLocalDate(dateString) {
+      const parts = String(dateString).split('-').map(Number);
+      return new Date(parts[0], parts[1] - 1, parts[2]);
+    }
+
+    function toDateInputValue(date) {
+      return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+    }
+
+    function minutesToTime(totalMinutes) {
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      return String(hours).padStart(2, '0') + ':' + String(minutes).padStart(2, '0');
+    }
+
+    function shortTime(value) { return String(value || '').slice(0, 5); }
+
+    function showMessage(elementId, type, text) {
+      const element = document.getElementById(elementId);
+      element.className = 'message ' + type;
+      element.textContent = text;
+    }
+
+    function escapeHtml(value) {
+      return String(value || '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+  </script>
+</body>
+</html>
