@@ -6,7 +6,8 @@ MVP-инструмент для тестового задания AI-специ�
 
 - GitHub Pages — статический фронтенд.
 - Supabase — база данных PostgreSQL и RPC-функция для создания встреч.
-- HTML/CSS/JS — без сборщика и фреймворков
+- HTML/CSS/JS — без сборщика и фреймворков, чтобы демо было простым и проверяемым.
+
 ## Что реализовано
 
 - создание встречи;
@@ -37,4 +38,96 @@ MVP-инструмент для тестового задания AI-специ�
 
 Пример: если Анна уже занята 10:00–11:00, встречу с Анной на 10:30–11:30 создать нельзя.
 
+## Почему так
 
+Для тестового задания важно показать не большой production-сервис, а понятный рабочий подход. Поэтому я выбрал стек, который быстро открывается по ссылке и при этом хранит общие данные, а не только localStorage в браузере.
+
+## Как запустить
+
+### 1. Создать Supabase-проект
+
+Создай новый проект в Supabase.
+
+### 2. Выполнить SQL
+
+Открой:
+
+```text
+Supabase Dashboard -> SQL Editor
+```
+
+Вставь и выполни содержимое файла:
+
+```text
+supabase_setup.sql
+```
+
+### 3. Проверить ключи в index.html
+
+В этом архиве ключи уже вставлены в `index.html`:
+
+```js
+const SUPABASE_URL = 'https://wxewuhphfdeounjrsjqs.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_6Oz9y3z-x30S4T9eZVuniQ_dQ7uz86I';
+```
+
+Важно: `SUPABASE_URL` должен быть Project URL без `/rest/v1/`. `service_role` / secret key в браузер вставлять нельзя.
+
+### 4. Залить на GitHub
+
+Создай репозиторий, например:
+
+```text
+meeting-calendar-demo
+```
+
+Загрузи туда:
+
+```text
+index.html
+README.md
+supabase_setup.sql
+CHECKLIST.md
+submission_part_1.md
+```
+
+### 5. Включить GitHub Pages
+
+В репозитории:
+
+```text
+Settings -> Pages -> Build and deployment -> Deploy from a branch
+```
+
+Выбери:
+
+```text
+Branch: main
+Folder: /root
+```
+
+После публикации демо будет доступно по ссылке вида:
+
+```text
+https://username.github.io/meeting-calendar-demo/
+```
+
+## Ограничения MVP
+
+- нет авторизации;
+- нет ролей;
+- нет редактирования и удаления встреч;
+- нет уведомлений;
+- нет повторяющихся встреч;
+- нет интеграции с Google Calendar.
+
+## Что добавить в production-версии
+
+- авторизация через Google Workspace или Supabase Auth;
+- роли пользователей;
+- редактирование и удаление встреч;
+- журнал действий;
+- уведомления в Telegram/почту;
+- интеграция с Google Calendar;
+- отдельная админ-панель;
+- защита от спама и ограничение публичной записи.
