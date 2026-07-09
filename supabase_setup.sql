@@ -3,6 +3,7 @@
 
 create extension if not exists "pgcrypto";
 
+drop function if exists public.delete_meeting(uuid);
 drop function if exists public.create_meeting_checked(date, time, time, text, uuid[]);
 drop table if exists public.meeting_participants;
 drop table if exists public.meetings;
@@ -48,7 +49,7 @@ insert into public.employees (name, role) values
   ('Екатерина', 'дизайнер'),
   ('Ольга', 'закупщик'),
   ('Ирина', 'контент-менеджер'),
-  ('Светлана', 'руководитель продукта'),
+  ('Светлана', 'Руководитель'),
   ('Дарья', 'маркетолог'),
   ('Полина', 'аналитик');
 
@@ -183,3 +184,34 @@ $$;
 
 revoke all on function public.create_meeting_checked(date, time, time, text, uuid[]) from public;
 grant execute on function public.create_meeting_checked(date, time, time, text, uuid[]) to anon;
+
+create or replace function public.delete_meeting(
+  p_meeting_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_deleted_count int;
+begin
+  if p_meeting_id is null then
+    return jsonb_build_object('ok', false, 'message', 'Не передан ID встречи.');
+  end if;
+
+  delete from public.meetings
+  where id = p_meeting_id;
+
+  get diagnostics v_deleted_count = row_count;
+
+  if v_deleted_count = 0 then
+    return jsonb_build_object('ok', false, 'message', 'Встреча не найдена или уже удалена.');
+  end if;
+
+  return jsonb_build_object('ok', true, 'message', 'Встреча удалена.');
+end;
+$$;
+
+revoke all on function public.delete_meeting(uuid) from public;
+grant execute on function public.delete_meeting(uuid) to anon;

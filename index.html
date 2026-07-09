@@ -3,50 +3,85 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Календарь встреч компании</title>
+  <title>LD LATTE · Календарь встреч компании</title>
+  <link rel="icon" href="favicon.ico" sizes="any">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    :root{--bg:#f7f3ef;--card:#fff;--text:#202020;--muted:#6f6a66;--border:#e9e1da;--accent:#242424;--ok-bg:#e9f7ec;--ok-text:#176b2c;--err-bg:#fdeaea;--err-text:#9b1c1c;--soft:#faf7f4}
+    :root{
+      --bg:#f7f1eb;
+      --card:#fffdfb;
+      --text:#241d1b;
+      --muted:#746a64;
+      --border:#eadfd6;
+      --accent:#540916;
+      --accent-2:#7a2530;
+      --accent-soft:#f3e6e3;
+      --gold:#c7a36c;
+      --ok-bg:#eaf6ed;
+      --ok-text:#176b2c;
+      --err-bg:#fbe8e8;
+      --err-text:#9b1c1c;
+      --soft:#fbf7f3;
+      --shadow:0 16px 38px rgba(67,22,25,.10);
+    }
     *{box-sizing:border-box}
-    body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text)}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:radial-gradient(circle at 20% 0%,#fffaf5 0,#f7f1eb 38%,#f3ece6 100%);color:var(--text)}
     .page{max-width:1180px;margin:0 auto;padding:28px}
     .top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:24px}
-    h1{margin:0 0 8px;font-size:30px;line-height:1.15}
+    .brand{display:flex;gap:16px;align-items:center}
+    .brand-logo{width:68px;height:68px;border-radius:50%;box-shadow:0 10px 26px rgba(84,9,22,.20);background:#fff;object-fit:cover;flex:0 0 auto}
+    .eyebrow{margin-bottom:5px;color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+    h1{margin:0 0 8px;font-family:Georgia,'Times New Roman',serif;font-size:32px;line-height:1.12;letter-spacing:-.02em}
     .subtitle{color:var(--muted);line-height:1.5;max-width:760px}
-    .badge{background:var(--card);border:1px solid var(--border);border-radius:999px;padding:8px 12px;color:var(--muted);white-space:nowrap;font-size:13px}
+    .badge{background:rgba(255,253,251,.78);border:1px solid var(--border);border-radius:999px;padding:8px 12px;color:var(--accent);white-space:nowrap;font-size:13px;font-weight:700;box-shadow:0 8px 18px rgba(67,22,25,.06)}
     .grid{display:grid;grid-template-columns:390px minmax(0,1fr);gap:24px;align-items:start}
-    .card{background:var(--card);border-radius:18px;padding:20px;box-shadow:0 10px 28px rgba(0,0,0,.06);border:1px solid rgba(255,255,255,.7)}
-    h2{margin:0 0 12px;font-size:21px}
+    .card{background:rgba(255,253,251,.94);border-radius:22px;padding:20px;box-shadow:var(--shadow);border:1px solid rgba(255,255,255,.7)}
+    h2{margin:0 0 12px;font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:-.01em}
     label{display:block;font-weight:700;margin:14px 0 6px}
-    input,select{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:11px;font-size:14px;background:#fff;color:var(--text)}
-    button{width:100%;margin-top:18px;padding:12px 14px;border:none;border-radius:13px;background:var(--accent);color:#fff;font-size:15px;font-weight:700;cursor:pointer}
-    button.secondary{margin-top:0;background:#fff;color:var(--text);border:1px solid var(--border)}
+    input,select{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:13px;font-size:14px;background:#fff;color:var(--text);outline:none}
+    input:focus,select:focus{border-color:rgba(84,9,22,.48);box-shadow:0 0 0 3px rgba(84,9,22,.08)}
+    button{width:100%;margin-top:18px;padding:12px 14px;border:none;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 10px 22px rgba(84,9,22,.16)}
+    button:hover{filter:brightness(1.03)}
+    button.secondary{margin-top:0;background:#fff;color:var(--accent);border:1px solid var(--border);box-shadow:none}
     button:disabled{opacity:.6;cursor:wait}
     .employees{display:grid;gap:8px;margin-top:8px;max-height:310px;overflow:auto;padding-right:3px}
-    .employee{display:flex;gap:8px;align-items:flex-start;padding:9px;border:1px solid var(--border);border-radius:12px;background:var(--soft);margin:0;font-weight:400}
-    .employee input{width:auto;margin-top:2px}
+    .employee{display:flex;gap:9px;align-items:flex-start;padding:10px;border:1px solid var(--border);border-radius:14px;background:var(--soft);margin:0;font-weight:400;transition:.15s ease}
+    .employee:hover{border-color:rgba(84,9,22,.25);background:#fffaf7}
+    .employee input{width:auto;margin-top:2px;accent-color:var(--accent)}
+    .employee strong{font-size:15px}
     .employee small{color:var(--muted)}
-    .filters{display:grid;grid-template-columns:160px 180px 140px;gap:12px;align-items:end;margin-bottom:18px}
+    .filters{display:grid;grid-template-columns:160px 180px 140px;gap:12px;align-items:end;margin-bottom:14px}
     .filters button{margin-top:0}
-    .message{margin-top:14px;padding:12px;border-radius:11px;display:none;line-height:1.45;font-size:14px}
+    .message{margin-top:14px;padding:12px;border-radius:12px;display:none;line-height:1.45;font-size:14px}
     .message.ok{display:block;background:var(--ok-bg);color:var(--ok-text)}
     .message.error{display:block;background:var(--err-bg);color:var(--err-text)}
     .hint{margin-top:10px;color:var(--muted);font-size:13px;line-height:1.45}
-    table{width:100%;border-collapse:collapse;overflow:hidden;border-radius:12px}
+    table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:16px;border:1px solid var(--border);background:#fff}
     th,td{padding:12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;font-size:14px}
-    th{background:var(--soft);font-size:13px;color:var(--muted)}
+    th{background:linear-gradient(180deg,#fbf7f3,#f5ece6);font-size:13px;color:var(--muted);font-weight:800}
     tr:last-child td{border-bottom:none}
-    .empty{padding:24px;color:var(--muted);background:var(--soft);border:1px solid var(--border);border-radius:13px;line-height:1.5}
-    .config-warning{margin-bottom:18px;padding:14px;border-radius:13px;background:#fff3cd;color:#755800;border:1px solid #ffe1a3;line-height:1.45;display:none}
-    @media(max-width:900px){.top{display:block}.badge{display:inline-block;margin-top:12px}.grid{grid-template-columns:1fr}.filters{grid-template-columns:1fr}.page{padding:18px}}
+    .meeting-title{font-weight:700;color:#2b2020}
+    .chips{display:flex;gap:6px;flex-wrap:wrap}
+    .chip{display:inline-block;padding:5px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:700}
+    .muted{color:var(--muted)}
+    .actions{width:94px;text-align:right}
+    .delete-button{width:auto;margin:0;padding:8px 10px;border-radius:10px;background:#fff;color:var(--accent);border:1px solid rgba(84,9,22,.22);box-shadow:none;font-size:12px;white-space:nowrap}
+    .delete-button:hover{background:var(--accent-soft);filter:none}
+    .empty{padding:24px;color:var(--muted);background:var(--soft);border:1px solid var(--border);border-radius:15px;line-height:1.5}
+    .config-warning{margin-bottom:18px;padding:14px;border-radius:14px;background:#fff4d8;color:#755800;border:1px solid #ffe1a3;line-height:1.45;display:none}
+    @media(max-width:900px){.top{display:block}.brand{align-items:flex-start}.badge{display:inline-block;margin-top:12px}.grid{grid-template-columns:1fr}.filters{grid-template-columns:1fr}.page{padding:18px}table{display:block;overflow:auto}.actions{text-align:left}}
   </style>
 </head>
 <body>
   <div class="page">
     <div class="top">
-      <div>
-        <h1>Календарь встреч компании</h1>
-        <div class="subtitle">Демо-инструмент для удалённой команды: создание встреч, общий просмотр расписания и проверка конфликтов по участникам.</div>
+      <div class="brand">
+        <img class="brand-logo" src="assets/company-logo.png" alt="LD LATTE">
+        <div>
+          <div class="eyebrow">LD LATTE · внутренний календарь</div>
+          <h1>Календарь встреч компании</h1>
+          <div class="subtitle">Демо-инструмент для удалённой команды: создание встреч, общий просмотр расписания, удаление записей и проверка конфликтов по участникам.</div>
+        </div>
       </div>
       <div class="badge">MVP · GitHub Pages + Supabase</div>
     </div>
@@ -78,6 +113,7 @@
           <div><label for="filterDate">Дата</label><input id="filterDate" type="date"></div>
           <button class="secondary" onclick="loadMeetings()">Показать</button>
         </div>
+        <div id="scheduleMessage" class="message"></div>
         <div id="meetings"></div>
       </div>
     </div>
@@ -167,14 +203,20 @@
       employees.forEach(function (employee) {
         const label = document.createElement('label');
         label.className = 'employee';
-        label.innerHTML = '<input type="checkbox" value="' + escapeHtml(employee.id) + '"><span><strong>' + escapeHtml(employee.name) + '</strong><br><small>' + escapeHtml(employee.role) + '</small></span>';
+        label.innerHTML = '<input type="checkbox" value="' + escapeHtml(employee.id) + '"><span><strong>' + escapeHtml(employee.name) + '</strong><br><small>' + escapeHtml(displayRole(employee)) + '</small></span>';
         container.appendChild(label);
       });
+    }
+
+    function displayRole(employee) {
+      if (employee && employee.name === 'Светлана') return 'Руководитель';
+      return employee && employee.role ? employee.role : '';
     }
 
     async function addMeeting() {
       const button = document.getElementById('addButton');
       button.disabled = true;
+      hideMessage('scheduleMessage');
 
       const employeeIds = Array.from(document.querySelectorAll('#employees input:checked')).map(input => input.value);
 
@@ -251,19 +293,62 @@
         return;
       }
 
-      let html = '<table><thead><tr><th>Дата</th><th>Время</th><th>Тема</th><th>Участники</th></tr></thead><tbody>';
+      let html = '<table><thead><tr><th>Дата</th><th>Время</th><th>Тема</th><th>Участники</th><th class="actions">Действие</th></tr></thead><tbody>';
 
       meetings.forEach(function (meeting) {
         const participants = (meeting.meeting_participants || [])
           .map(item => item.employees ? item.employees.name : '')
-          .filter(Boolean)
-          .join(', ');
+          .filter(Boolean);
 
-        html += '<tr><td>' + escapeHtml(meeting.date) + '</td><td>' + escapeHtml(shortTime(meeting.start_time)) + '–' + escapeHtml(shortTime(meeting.end_time)) + '</td><td>' + escapeHtml(meeting.title) + '</td><td>' + escapeHtml(participants) + '</td></tr>';
+        const participantHtml = participants.length
+          ? '<div class="chips">' + participants.map(name => '<span class="chip">' + escapeHtml(name) + '</span>').join('') + '</div>'
+          : '<span class="muted">—</span>';
+
+        html += '<tr>' +
+          '<td>' + escapeHtml(formatDateRu(meeting.date)) + '</td>' +
+          '<td>' + escapeHtml(shortTime(meeting.start_time)) + '–' + escapeHtml(shortTime(meeting.end_time)) + '</td>' +
+          '<td><div class="meeting-title">' + escapeHtml(meeting.title) + '</div></td>' +
+          '<td>' + participantHtml + '</td>' +
+          '<td class="actions"><button class="delete-button" data-meeting-id="' + escapeHtml(meeting.id) + '">Удалить</button></td>' +
+          '</tr>';
       });
 
       html += '</tbody></table>';
       container.innerHTML = html;
+
+      container.querySelectorAll('.delete-button').forEach(function (button) {
+        button.addEventListener('click', function () {
+          deleteMeeting(button.getAttribute('data-meeting-id'));
+        });
+      });
+    }
+
+    async function deleteMeeting(meetingId) {
+      if (!meetingId) return;
+      if (!confirm('Удалить эту встречу?')) return;
+
+      hideMessage('formMessage');
+      showMessage('scheduleMessage', 'ok', 'Удаляю встречу...');
+
+      try {
+        const { data, error } = await db.rpc('delete_meeting', { p_meeting_id: meetingId });
+
+        if (error) {
+          showMessage('scheduleMessage', 'error', 'Ошибка Supabase: ' + error.message + '. Проверь, что в Supabase выполнен supabase_update_delete_and_brand.sql.');
+          return;
+        }
+
+        const result = data || {};
+
+        if (result.ok) {
+          showMessage('scheduleMessage', 'ok', result.message || 'Встреча удалена.');
+          await loadMeetings();
+        } else {
+          showMessage('scheduleMessage', 'error', result.message || 'Встречу удалить не удалось.');
+        }
+      } catch (error) {
+        showMessage('scheduleMessage', 'error', 'Ошибка: ' + error.message);
+      }
     }
 
     function getWeekRange(dateString) {
@@ -286,6 +371,11 @@
       return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
     }
 
+    function formatDateRu(dateString) {
+      const date = parseLocalDate(dateString);
+      return String(date.getDate()).padStart(2, '0') + '.' + String(date.getMonth() + 1).padStart(2, '0') + '.' + date.getFullYear();
+    }
+
     function minutesToTime(totalMinutes) {
       const hours = Math.floor(totalMinutes / 60);
       const minutes = totalMinutes % 60;
@@ -298,6 +388,13 @@
       const element = document.getElementById(elementId);
       element.className = 'message ' + type;
       element.textContent = text;
+    }
+
+    function hideMessage(elementId) {
+      const element = document.getElementById(elementId);
+      if (!element) return;
+      element.className = 'message';
+      element.textContent = '';
     }
 
     function escapeHtml(value) {
